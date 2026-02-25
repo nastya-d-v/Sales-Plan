@@ -28,7 +28,13 @@ yarn install
 
 ### 2.2 Создайте таблицы в Supabase
 
-Выполните следующие SQL запросы в SQL Editor (Query Editor):
+**ВАЖНО:** Выполняйте SQL запросы **по одному**, т.е. копируйте по одному блоку и нажимайте Run.
+
+1. В Supabase откройте **SQL Editor** (левое меню)
+2. Нажмите **New Query**
+3. Копируйте код ниже и нажимайте **Run** для каждого раздела
+
+**Этап 1: Создание таблиц**
 
 ```sql
 -- Users (автоматически создаётся Supabase Auth)
@@ -89,7 +95,8 @@ CREATE TABLE income (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
--- Enable RLS (Row Level Security)
+-- Enable RLS (Row Level Security) - ВАЖНО! Это необходимо для безопасности
+-- Выполните эти команды одну за другой
 ALTER TABLE projects ENABLE ROW LEVEL SECURITY;
 ALTER TABLE categories ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tags ENABLE ROW LEVEL SECURITY;

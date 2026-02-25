@@ -3,14 +3,26 @@ import type { Project, Expense, Income } from '@/lib/types';
 
 export const projectService = {
   async getProjects(userId: string): Promise<Project[]> {
-    const { data, error } = await supabase
-      .from('projects')
-      .select('*')
-      .eq('user_id', userId)
-      .order('created_date', { ascending: false });
+    try {
+      console.log(`🔍 Запрашиваем проекты для пользователя: ${userId}`);
+      
+      const { data, error } = await supabase
+        .from('projects')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_date', { ascending: false });
 
-    if (error) throw error;
-    return data || [];
+      if (error) {
+        console.error('❌ Ошибка Supabase:', error);
+        throw new Error(`Supabase Error: ${error.message} (код: ${error.code})`);
+      }
+      
+      console.log(`✅ Получено ${data?.length || 0} проектов`);
+      return data || [];
+    } catch (error) {
+      console.error('❌ Ошибка при загрузке проектов:', error);
+      throw error;
+    }
   },
 
   async getProject(id: string): Promise<Project | null> {

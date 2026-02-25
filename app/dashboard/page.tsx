@@ -17,24 +17,36 @@ export default function DashboardPage() {
   const { projects, setProjects, metrics, setMetrics, currentLanguage } = useStore();
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<any>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const loadData = async () => {
       try {
+        console.log('📊 Загружаем данные Dashboard...');
         const currentUser = await getCurrentUser();
+        
         if (!currentUser) {
+          console.log('❌ Пользователь не авторизован');
           router.push('/auth/login');
           return;
         }
 
+        console.log('✅ Пользователь авторизован:', currentUser.id);
         setUser(currentUser);
+        
+        console.log('📥 Загружаем проекты...');
         const userProjects = await projectService.getProjects(currentUser.id);
+        console.log('✅ Проекты загружены:', userProjects.length);
+        
         setProjects(userProjects);
         
         const dashboardMetrics = calculateProjectMetrics(userProjects);
         setMetrics(dashboardMetrics);
+        console.log('✅ Метрики рассчитаны');
       } catch (error) {
-        console.error('Failed to load data:', error);
+        console.error('❌ Ошибка при загрузке данных:', error);
+        const errorMsg = error instanceof Error ? error.message : String(error);
+        setError(errorMsg);
       } finally {
         setLoading(false);
       }
@@ -50,6 +62,29 @@ export default function DashboardPage() {
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
           <p className="text-gray-600">{t('msg.loading', currentLanguage)}</p>
         </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <Navigation />
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="bg-red-50 border border-red-200 rounded-lg p-6">
+            <h2 className="text-lg font-semibold text-red-800 mb-2">❌ Ошибка загрузки данных</h2>
+            <p className="text-red-700 mb-4">{error}</p>
+            <details className="text-sm text-red-600 cursor-pointer bg-red-100 p-3 rounded">
+              <summary>Помощь по решению</summary>
+              <ul className="mt-3 space-y-2 list-disc list-inside">
+                <li>Проверьте, что таблицы созданы в Supabase (см. SETUP.md)</li>
+                <li>Проверьте переменные окружения в .env.local</li>
+                <li>Откройте консоль браузера (F12) для подробных ошибок</li>
+                <li>Убедитесь, что вы авторизованы</li>
+              </ul>
+            </details>
+          </div>
+        </main>
       </div>
     );
   }
