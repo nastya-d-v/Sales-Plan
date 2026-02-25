@@ -60,19 +60,31 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
 3. В Supabase создайте таблицы (смотрите SETUP.md)
 
 4. Запустите приложение:
+
+**Production режим (рекомендуется):**
+```bash
+npm run build
+npm start
+```
+
+**или Development режим:**
 ```bash
 npm run dev
 ```
 
 Откройте http://localhost:3000 в браузере.
 
+**Примечание:** Если `npm run dev` зависает → используйте Production режим (смотрите RUN_PRODUCTION.md)
+
 ## 📚 Документация
 
 | Файл | Содержимое |
 |------|-----------|
+| **RUN_PRODUCTION.md** | 🚀 Запуск в production режиме (если dev не работает) |
 | **STEP_BY_STEP_VIDEO.md** | 📺 Пошаговая инструкция как видео-урок |
 | **SETUP.md** | 🔧 Полное руководство по настройке Supabase |
 | **CHECK_SETUP.md** | ✅ Чек-лист для проверки всех пунктов |
+| **DATA_EXISTS_BUT_NOT_SHOWING.md** | 📄 Если данные есть но не показываются |
 | **TROUBLESHOOTING.md** | 🆘 Решение частых проблем |
 | **FEATURES.md** | 📋 Полный список функций и архитектура |
 | **DEVELOPMENT_REPORT.md** | 📊 Статистика проекта |
