@@ -108,6 +108,26 @@ npm start
 
 ---
 
+## 🆘 Если возникает ошибка EADDRINUSE (порт занят)
+
+```
+Error: listen EADDRINUSE: address already in use :::3000
+```
+
+Смотрите: `PORT_ALREADY_IN_USE.md`
+
+Быстрое решение:
+```bash
+# Остановить процесс на порту 3000
+lsof -i :3000     # найти PID
+kill -9 PID       # остановить
+
+# Или использовать другой порт
+PORT=3001 npm start
+```
+
+---
+
 ## 🆘 Если production тоже не работает
 
 1. Проверьте ошибки:
