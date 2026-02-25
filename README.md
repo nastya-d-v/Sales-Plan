@@ -1,36 +1,136 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Sales Plan Web
 
-## Getting Started
+🚀 Веб-версия приложения Sales Plan для управления проектами и продажами.
 
-First, run the development server:
+![Next.js](https://img.shields.io/badge/Next.js-16.1.6-blue)
+![React](https://img.shields.io/badge/React-19.2.3-61dafb)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4-06b6d4)
+![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL-black)
+
+## 🎯 О приложении
+
+Sales Plan Web - это полнофункциональное веб-приложение для управления проектами продаж, отслеживания расходов и доходов, с красивой визуализацией данных и поддержкой многоязычности.
+
+Это веб-версия мобильного приложения iOS testCursor с тем же функционалом, оптимизированная для работы на большом экране.
+
+## ✨ Основные функции
+
+- 📊 **Dashboard** - Панель управления с ключевыми метриками
+- 📋 **Управление проектами** - CRUD операции с проектами
+- 💰 **Финансовый учёт** - Отслеживание доходов и расходов
+- 📈 **Аналитика** - Интерактивные графики и диаграммы
+- 🌍 **Многоязычность** - Поддержка русского и английского языков
+- 🎨 **Темы оформления** - 5 цветовых схем на выбор
+- 🔐 **Безопасность** - Аутентификация через Supabase с RLS
+- 📱 **Адаптивный дизайн** - Работает на мобильных, планшетах и ПК
+
+## 🚀 Быстрый старт
+
+### Требования
+
+- Node.js 18+
+- npm или yarn
+- Аккаунт Supabase
+
+### Установка
+
+1. **Клонируйте репозиторий и установите зависимости**
+
+```bash
+npm install
+```
+
+2. **Настройте Supabase**
+
+Следуйте руководству в файле SETUP.md для настройки БД и создания таблиц.
+
+3. **Создайте `.env.local` файл**
+
+```bash
+cp .env.example .env.local
+```
+
+Заполните переменные вашими Supabase credentials:
+
+```
+NEXT_PUBLIC_SUPABASE_URL=your_url
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your_key
+```
+
+4. **Запустите приложение**
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Откройте http://localhost:3000 в браузере.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 📁 Структура проекта
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```
+sales-plan-web/
+├── app/                    # Next.js App Router
+│   ├── auth/              # Аутентификация (login, register)
+│   ├── dashboard/         # Главная панель
+│   ├── projects/          # Управление проектами
+│   ├── analytics/         # Аналитика и графики
+│   ├── settings/          # Параметры
+│   └── layout.tsx         # Root layout
+├── components/            # React компоненты
+│   ├── ui/               # UI компоненты (Button, Input, Card и т.д.)
+│   └── Navigation.tsx     # Навигация
+├── lib/                   # Утилиты и сервисы
+│   ├── types.ts          # TypeScript типы
+│   ├── supabase.ts       # Supabase конфиг
+│   ├── store.ts          # Zustand store
+│   ├── i18n.ts           # Локализация
+│   ├── utils.ts          # Утилиты
+│   └── services/         # Сервисы для работы с API
+├── public/               # Статические файлы
+└── SETUP.md              # Руководство по настройке
+```
 
-## Learn More
+## 🏗️ Технологический стек
 
-To learn more about Next.js, take a look at the following resources:
+### Frontend
+- Next.js 16 - React фреймворк
+- React 19 - UI библиотека
+- TypeScript - Статическая типизация
+- Tailwind CSS 4 - Утилиты для стилизации
+- Zustand - Управление состоянием
+- Recharts - Визуализация данных
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Backend & Database
+- Supabase - Backend as a Service
+- PostgreSQL - Реляционная БД
+- Supabase Auth - Аутентификация
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## 🚀 Деплой
 
-## Deploy on Vercel
+### На Vercel
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+npm install -g vercel
+vercel
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### На свой сервер
+
+```bash
+npm run build
+npm run start
+```
+
+## 📚 Документация
+
+- SETUP.md - Подробное руководство по настройке
+- FEATURES.md - Полный список функций
+
+## 📄 Лицензия
+
+MIT License
+
+---
+
+**Разработано:** февраль 2026
