@@ -33,82 +33,100 @@ Sales Plan Web - это полнофункциональное веб-прило
 - npm или yarn
 - Аккаунт Supabase
 
-### Установка
+### Установка за 5 минут
 
-1. **Клонируйте репозиторий и установите зависимости**
+**Вариант 1: Пошаговая инструкция как видео-урок** 🎬
 
+Откройте файл `STEP_BY_STEP_VIDEO.md` - там всё описано пошагово с примерами кода!
+
+**Вариант 2: Быстрая установка**
+
+1. Установите зависимости:
 ```bash
 npm install
 ```
 
-2. **Настройте Supabase**
-
-Следуйте руководству в файле SETUP.md для настройки БД и создания таблиц.
-
-3. **Создайте `.env.local` файл**
-
+2. Скопируйте и заполните переменные окружения:
 ```bash
 cp .env.example .env.local
 ```
 
-Заполните переменные вашими Supabase credentials:
-
+В файле `.env.local` замените значения на ваши (из https://supabase.com):
 ```
-NEXT_PUBLIC_SUPABASE_URL=your_url
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_key
+NEXT_PUBLIC_SUPABASE_URL=https://xxx.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
 ```
 
-4. **Запустите приложение**
+3. В Supabase создайте таблицы (смотрите SETUP.md)
 
+4. Запустите приложение:
 ```bash
 npm run dev
 ```
 
 Откройте http://localhost:3000 в браузере.
 
+## 📚 Документация
+
+| Файл | Содержимое |
+|------|-----------|
+| **STEP_BY_STEP_VIDEO.md** | 📺 Пошаговая инструкция как видео-урок |
+| **SETUP.md** | 🔧 Полное руководство по настройке Supabase |
+| **CHECK_SETUP.md** | ✅ Чек-лист для проверки всех пунктов |
+| **TROUBLESHOOTING.md** | 🆘 Решение частых проблем |
+| **FEATURES.md** | 📋 Полный список функций и архитектура |
+| **DEVELOPMENT_REPORT.md** | 📊 Статистика проекта |
+
+## 🔴 Проблема: Пустая страница после авторизации?
+
+**Быстрое решение:**
+
+1. Откройте консоль браузера (F12 → Console)
+2. Проверьте ошибки
+3. Смотрите решение в файле **TROUBLESHOOTING.md**
+4. Используйте чек-лист в файле **CHECK_SETUP.md**
+
+Самые частые причины:
+- ❌ Таблицы не созданы в Supabase (выполните SQL из SETUP.md)
+- ❌ RLS политики не настроены (смотрите STEP_BY_STEP_VIDEO.md)
+- ❌ Неправильные переменные в .env.local
+- ❌ Dev сервер нужно перезагрузить (Ctrl+C и npm run dev)
+
 ## 📁 Структура проекта
 
 ```
 sales-plan-web/
 ├── app/                    # Next.js App Router
-│   ├── auth/              # Аутентификация (login, register)
+│   ├── auth/              # Аутентификация
 │   ├── dashboard/         # Главная панель
 │   ├── projects/          # Управление проектами
-│   ├── analytics/         # Аналитика и графики
-│   ├── settings/          # Параметры
-│   └── layout.tsx         # Root layout
+│   ├── analytics/         # Аналитика
+│   └── settings/          # Параметры
 ├── components/            # React компоненты
-│   ├── ui/               # UI компоненты (Button, Input, Card и т.д.)
+│   ├── ui/               # UI компоненты
 │   └── Navigation.tsx     # Навигация
 ├── lib/                   # Утилиты и сервисы
-│   ├── types.ts          # TypeScript типы
-│   ├── supabase.ts       # Supabase конфиг
-│   ├── store.ts          # Zustand store
-│   ├── i18n.ts           # Локализация
-│   ├── utils.ts          # Утилиты
-│   └── services/         # Сервисы для работы с API
-├── public/               # Статические файлы
-└── SETUP.md              # Руководство по настройке
+├── .env.local            # Переменные окружения (НЕ коммитить!)
+├── .env.example          # Пример переменных
+├── STEP_BY_STEP_VIDEO.md # Видео-инструкция 📺
+├── SETUP.md              # Полная инструкция по настройке
+├── CHECK_SETUP.md        # Чек-лист проверки
+└── TROUBLESHOOTING.md    # Решение проблем
 ```
 
 ## 🏗️ Технологический стек
 
-### Frontend
-- Next.js 16 - React фреймворк
-- React 19 - UI библиотека
-- TypeScript - Статическая типизация
-- Tailwind CSS 4 - Утилиты для стилизации
-- Zustand - Управление состоянием
-- Recharts - Визуализация данных
-
-### Backend & Database
-- Supabase - Backend as a Service
-- PostgreSQL - Реляционная БД
-- Supabase Auth - Аутентификация
+- **Next.js 16** - React фреймворк
+- **React 19** - UI библиотека
+- **TypeScript** - Статическая типизация
+- **Tailwind CSS 4** - Утилиты для стилизации
+- **Zustand** - Управление состоянием
+- **Recharts** - Визуализация данных
+- **Supabase** - Backend (PostgreSQL + Auth + RLS)
 
 ## 🚀 Деплой
 
-### На Vercel
+### На Vercel (Рекомендуется)
 
 ```bash
 npm install -g vercel
@@ -122,15 +140,12 @@ npm run build
 npm run start
 ```
 
-## 📚 Документация
-
-- SETUP.md - Подробное руководство по настройке
-- FEATURES.md - Полный список функций
-
 ## 📄 Лицензия
 
-MIT License
+MIT License - используйте свободно в личных и коммерческих целях.
 
 ---
 
 **Разработано:** февраль 2026
+
+**Статус:** ✅ Готово к использованию
