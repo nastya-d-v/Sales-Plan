@@ -1,5 +1,8 @@
+'use client';
+
 import React from 'react';
 import { cn } from '@/lib/utils';
+import { useTheme } from '@/components/ThemeProvider';
 
 interface TabsProps {
   defaultValue: string;
@@ -44,6 +47,7 @@ interface TabsTriggerProps extends React.ButtonHTMLAttributes<HTMLButtonElement>
 const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>(
   ({ value, className, children, ...props }, ref) => {
     const context = React.useContext(TabsContext);
+    const { accentColor } = useTheme();
     if (!context) throw new Error('TabsTrigger must be used within Tabs');
 
     const isActive = context.activeTab === value;
@@ -54,9 +58,10 @@ const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>(
         onClick={() => context.setActiveTab(value)}
         className={cn(
           'px-4 py-2 font-medium text-sm transition-colors border-b-2 border-transparent hover:text-gray-700',
-          isActive ? 'border-b-blue-600 text-blue-600' : 'text-gray-600',
+          !isActive && 'text-gray-600',
           className
         )}
+        style={isActive ? { borderBottomColor: accentColor, color: accentColor } : undefined}
         {...props}
       >
         {children}

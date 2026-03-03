@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
 import type { Project, Category, Tag, Income, Expense, DashboardMetrics } from './types';
 
 interface AppState {
@@ -27,15 +28,17 @@ interface AppState {
   setTheme: (theme: AppState['theme']) => void;
 }
 
-export const useStore = create<AppState>((set) => ({
-  projects: [],
-  categories: [],
-  tags: [],
-  metrics: null,
-  currentLanguage: 'ru',
-  theme: 'blue',
-  
-  setProjects: (projects) => set({ projects }),
+export const useStore = create<AppState>()(
+  persist(
+    (set) => ({
+      projects: [],
+      categories: [],
+      tags: [],
+      metrics: null,
+      currentLanguage: 'ru',
+      theme: 'blue',
+
+      setProjects: (projects) => set({ projects }),
   addProject: (project) => set((state) => ({ 
     projects: [...state.projects, project] 
   })),
@@ -62,7 +65,13 @@ export const useStore = create<AppState>((set) => ({
     tags: state.tags.filter((t) => t.id !== id)
   })),
   
-  setMetrics: (metrics) => set({ metrics }),
-  setLanguage: (language) => set({ currentLanguage: language }),
-  setTheme: (theme) => set({ theme }),
-}));
+      setMetrics: (metrics) => set({ metrics }),
+      setLanguage: (language) => set({ currentLanguage: language }),
+      setTheme: (theme) => set({ theme }),
+    }),
+    {
+      name: 'sales-plan-storage',
+      partialize: (state) => ({ theme: state.theme, currentLanguage: state.currentLanguage }),
+    }
+  )
+);

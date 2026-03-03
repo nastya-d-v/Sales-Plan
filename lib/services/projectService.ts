@@ -1,6 +1,47 @@
 import { supabase } from '@/lib/supabase';
 import type { Project, Expense, Income } from '@/lib/types';
 
+/** Преобразует статус приложения в формат БД (CHECK: lead, negotiations, commercial, waiting, signed, execution, completed) */
+function statusForDb(status: string | undefined): string | undefined {
+  if (!status) return undefined;
+  const s = status.trim();
+  const map: Record<string, string> = {
+    'lead': 'lead',
+    'negotiations': 'negotiations',
+    'Commercial Proposal': 'commercial',
+    'commercial proposal': 'commercial',
+    'commercial_proposal': 'commercial',
+    'commercial': 'commercial',
+    'waiting': 'waiting',
+    'Signed': 'signed',
+    'signed': 'signed',
+    'Execution': 'execution',
+    'execution': 'execution',
+    'Completed': 'completed',
+    'completed': 'completed',
+  };
+  return map[s] ?? map[s.toLowerCase()] ?? s.toLowerCase();
+}
+
+/** Преобразует статус из БД обратно в формат приложения (для отображения) */
+function statusFromDb(status: string | undefined): string | undefined {
+  if (!status) return undefined;
+  const map: Record<string, string> = {
+    'lead': 'lead',
+    'negotiations': 'negotiations',
+    'commercial': 'Commercial Proposal',
+    'commercial_proposal': 'Commercial Proposal',
+    'commercial proposal': 'Commercial Proposal',
+    'contract': 'Commercial Proposal',
+    'waiting': 'waiting',
+    'waiting_for_signing': 'waiting',
+    'signed': 'Signed',
+    'execution': 'Execution',
+    'completed': 'Completed',
+  };
+  return map[status] ?? map[status.toLowerCase()] ?? status;
+}
+
 export const projectService = {
   async getProjects(userId: string): Promise<Project[]> {
     try {
@@ -16,8 +57,7 @@ export const projectService = {
       const { data, error, status } = await supabase
         .from('projects')
         .select('*')
-        .eq('user_id', userId)
-        .order('created_date', { ascending: false });
+        .eq('user_id', userId);
 
       console.log(`📋 Статус ответа: ${status}`);
       
@@ -40,14 +80,21 @@ export const projectService = {
       
       console.log(`✅ Получено проектов: ${data?.length || 0}`);
       
-      // Логируем первый проект для отладки
-      if (data && data.length > 0) {
-        console.log('📄 Первый проект:', data[0]);
+      // Нормализуем status из БД в формат приложения
+      const normalized = (data || []).map((p) => {
+        if (p.status != null) {
+          return { ...p, status: statusFromDb(p.status) ?? p.status };
+        }
+        return p;
+      });
+      
+      if (normalized.length > 0) {
+        console.log('📄 Первый проект:', normalized[0]);
       } else {
         console.log('⚠️  Проектов не найдено (это может быть нормально, если пользователь их не создавал)');
       }
       
-      return data || [];
+      return normalized;
     } catch (error) {
       console.error('❌ Ошибка при загрузке проектов:', error);
       throw error;
@@ -63,6 +110,9 @@ export const projectService = {
         .single();
 
       if (error) throw error;
+      if (data?.status != null) {
+        return { ...data, status: statusFromDb(data.status) as Project['status'] };
+      }
       return data;
     } catch (error) {
       console.error('Ошибка при загрузке проекта:', error);
@@ -72,20 +122,28 @@ export const projectService = {
 
   async createProject(project: Omit<Project, 'id'>): Promise<Project> {
     try {
-      console.log('📝 Создаем новый проект:', project);
+      const projectForDb = { ...project };
+      if (projectForDb.status != null) {
+        projectForDb.status = statusForDb(projectForDb.status) as Project['status'];
+      }
+      console.log('📝 Создаем новый проект:', projectForDb);
       
       const { data, error } = await supabase
         .from('projects')
-        .insert([project])
+        .insert([projectForDb])
         .select()
         .single();
 
       if (error) {
         console.error('❌ Ошибка создания проекта:', error);
-        throw error;
+        const msg = error?.message || (typeof error === 'object' && 'message' in error ? String((error as { message?: string }).message) : 'Ошибка Supabase');
+        throw new Error(msg);
       }
       
       console.log('✅ Проект создан:', data);
+      if (data?.status != null) {
+        return { ...data, status: statusFromDb(data.status) as Project['status'] };
+      }
       return data;
     } catch (error) {
       console.error('Ошибка при создании проекта:', error);
@@ -95,17 +153,37 @@ export const projectService = {
 
   async updateProject(id: string, updates: Partial<Project>): Promise<Project> {
     try {
+      // Убираем undefined и оставляем только поля для обновления
+      const cleanUpdates: Record<string, unknown> = {};
+      for (const [key, value] of Object.entries(updates)) {
+        if (value !== undefined) cleanUpdates[key] = value;
+      }
+      if (cleanUpdates.status != null) {
+        cleanUpdates.status = statusForDb(String(cleanUpdates.status));
+      }
+      console.log(`📝 Обновляем проект ${id} с данными:`, cleanUpdates);
+      console.log(`   Status value: "${cleanUpdates.status}" (type: ${typeof cleanUpdates.status})`);
+      
       const { data, error } = await supabase
         .from('projects')
-        .update(updates)
+        .update(cleanUpdates)
         .eq('id', id)
         .select()
         .single();
 
-      if (error) throw error;
+      if (error) {
+        console.error('❌ Supabase error при обновлении:', error);
+        const msg = error?.message || (typeof error === 'object' && 'message' in error ? String((error as { message?: string }).message) : 'Ошибка Supabase');
+        throw new Error(msg);
+      }
+      
+      console.log('✅ Проект успешно обновлен:', data);
+      if (data?.status != null) {
+        return { ...data, status: statusFromDb(data.status) as Project['status'] };
+      }
       return data;
     } catch (error) {
-      console.error('Ошибка при обновлении проекта:', error);
+      console.error('❌ Ошибка при обновлении проекта:', error);
       throw error;
     }
   },

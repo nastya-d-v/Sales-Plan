@@ -2,6 +2,24 @@ import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
 import type { Project, DashboardMetrics, ProjectStatus } from './types'
 
+/** Цвет акцента для каждой темы (hex) — используется вместо var(--theme-accent) */
+export const themeColorsHex: Record<string, string> = {
+  'blue': '#2563eb',
+  'green': '#059669',
+  'purple': '#7c3aed',
+  'orange': '#ea580c',
+  'red': '#dc2626',
+  'pink': '#db2777',
+  'teal': '#0d9488',
+  'indigo': '#4f46e5',
+  'light': '#2563eb',
+  'dark': '#2563eb',
+};
+
+export function getThemeAccentColor(theme: string): string {
+  return themeColorsHex[theme] || themeColorsHex['blue'];
+}
+
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
@@ -25,13 +43,33 @@ export function formatDate(date: Date | string): string {
 }
 
 export function calculateProjectMetrics(projects: Project[]): DashboardMetrics {
-  const activeProjects = projects.filter(p => p.isActive)
+  const activeProjects = projects.filter(p => p.is_active)
   const projectsByStatus: Record<ProjectStatus, number> = {
-    lead: 0,
-    negotiation: 0,
-    contract: 0,
-    completed: 0,
-    cancelled: 0,
+    'lead': 0,
+    'negotiations': 0,
+    'Commercial Proposal': 0,
+    'waiting': 0,
+    'Signed': 0,
+    'Execution': 0,
+    'Completed': 0,
+  } as Record<ProjectStatus, number>
+
+  const statusMapping: Record<string, ProjectStatus> = {
+    'lead': 'lead',
+    'negotiations': 'negotiations',
+    'Commercial Proposal': 'Commercial Proposal',
+    'Commercial proposal': 'Commercial Proposal',
+    'commercial proposal': 'Commercial Proposal',
+    'commercial': 'Commercial Proposal',
+    'waiting': 'waiting',
+    'Waiting': 'waiting',
+    'waiting for signing': 'waiting',
+    'Signed': 'Signed',
+    'signed': 'Signed',
+    'Execution': 'Execution',
+    'execution': 'Execution',
+    'Completed': 'Completed',
+    'completed': 'Completed',
   }
 
   let totalRevenue = 0
@@ -39,14 +77,19 @@ export function calculateProjectMetrics(projects: Project[]): DashboardMetrics {
   let totalProbability = 0
 
   projects.forEach(project => {
-    projectsByStatus[project.status]++
+    // Преобразуем статус из БД в TypeScript тип (нормализуем пробелы и регистр)
+    const rawStatus = (project.status || '').trim();
+    const mappedStatus = statusMapping[rawStatus] || statusMapping[rawStatus.toLowerCase()] || (rawStatus as ProjectStatus)
+    if (mappedStatus in projectsByStatus) {
+      projectsByStatus[mappedStatus]++
+    } else {
+      console.warn('Unknown status:', project.status, 'mapped to:', mappedStatus)
+      // Инициализируем неизвестный статус
+      projectsByStatus[mappedStatus as ProjectStatus] = 1
+    }
     totalRevenue += project.amount
-    totalExpenses += project.contractorCosts
+    totalExpenses += project.contractor_costs
     totalProbability += project.probability
-
-    project.expenses?.forEach(expense => {
-      totalExpenses += expense.amount
-    })
   })
 
   const totalProfit = totalRevenue - totalExpenses
@@ -66,29 +109,75 @@ export function calculateProjectMetrics(projects: Project[]): DashboardMetrics {
 export function getStatusColor(status: ProjectStatus): string {
   const colors: Record<ProjectStatus, string> = {
     lead: 'bg-blue-100 text-blue-800',
-    negotiation: 'bg-yellow-100 text-yellow-800',
-    contract: 'bg-green-100 text-green-800',
-    completed: 'bg-purple-100 text-purple-800',
-    cancelled: 'bg-red-100 text-red-800',
+    negotiations: 'bg-purple-100 text-purple-800',
+    'Commercial Proposal': 'bg-amber-100 text-amber-800',
+    'waiting': 'bg-orange-100 text-orange-800',
+    'Signed': 'bg-green-100 text-green-800',
+    'Execution': 'bg-cyan-100 text-cyan-800',
+    'Completed': 'bg-red-100 text-red-800',
   }
   return colors[status] || 'bg-gray-100 text-gray-800'
+}
+
+const statusLabelsRu: Record<string, string> = {
+  lead: 'Лид',
+  negotiations: 'Переговоры',
+  'commercial proposal': 'КП',
+  'Commercial Proposal': 'КП',
+  commercial: 'КП',
+  waiting: 'Ожидание',
+  signed: 'Заключен',
+  Signed: 'Заключен',
+  execution: 'Исполнен',
+  Execution: 'Исполнен',
+  completed: 'Завершен',
+  Completed: 'Завершен',
+};
+
+/** Нормализует статус для сравнения при фильтрации */
+export function normalizeStatusForFilter(status: string): string {
+  const s = String(status ?? '').trim().toLowerCase().replace(/[\u200B-\u200D\uFEFF]/g, '');
+  if (s.includes('waiting')) return 'waiting';
+  const map: Record<string, string> = {
+    lead: 'lead',
+    negotiations: 'negotiations',
+    'commercial proposal': 'Commercial Proposal',
+    commercial: 'Commercial Proposal',
+    signed: 'Signed',
+    execution: 'Execution',
+    completed: 'Completed',
+  };
+  return map[s] || s;
+}
+
+/** Единая функция для отображения статуса на русском (первый блок, фильтры, карточки) */
+export function getStatusLabelForDisplay(status: string): string {
+  const s = String(status ?? '');
+  const key = s.trim().toLowerCase().replace(/[\u200B-\u200D\uFEFF]/g, '');
+  if (key === 'waiting' || key.includes('waiting')) return 'Ожидание';
+  const result = statusLabelsRu[s] || statusLabelsRu[key] || status;
+  return result === 'waiting' || result.toLowerCase() === 'waiting' ? 'Ожидание' : result;
 }
 
 export function getStatusLabel(status: ProjectStatus, language: 'ru' | 'en' = 'ru'): string {
   const labels: Record<'ru' | 'en', Record<ProjectStatus, string>> = {
     ru: {
-      lead: 'Лид',
-      negotiation: 'Переговоры',
-      contract: 'Контракт',
-      completed: 'Завершено',
-      cancelled: 'Отменено',
+      lead: 'Лид/Инициализация',
+      negotiations: 'Переговоры',
+      'Commercial Proposal': 'Коммерческое предложение',
+      'waiting': 'Ожидание',
+      'Signed': 'Заключен',
+      'Execution': 'Исполнен',
+      'Completed': 'Завершен',
     },
     en: {
       lead: 'Lead',
-      negotiation: 'Negotiation',
-      contract: 'Contract',
-      completed: 'Completed',
-      cancelled: 'Cancelled',
+      negotiations: 'Negotiations',
+      'Commercial Proposal': 'Commercial Proposal',
+      'waiting': 'Waiting',
+      'Signed': 'Signed',
+      'Execution': 'Execution',
+      'Completed': 'Completed',
     },
   }
   return labels[language][status] || status

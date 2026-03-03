@@ -37,33 +37,39 @@ export default function AnalyticsPage() {
   }, [router, setProjects]);
 
   const getStatusData = () => {
-    const statusCounts = {
+    const statusCounts: Record<string, number> = {
       lead: 0,
-      negotiation: 0,
-      contract: 0,
-      completed: 0,
-      cancelled: 0,
+      negotiations: 0,
+      'Commercial Proposal': 0,
+      'waiting': 0,
+      'Signed': 0,
+      'Execution': 0,
+      'Completed': 0,
     };
 
     projects.forEach((p) => {
-      statusCounts[p.status]++;
+      if (p.status in statusCounts) {
+        statusCounts[p.status]++;
+      }
     });
 
     return [
       { name: 'Lead', value: statusCounts.lead, color: '#3b82f6' },
-      { name: 'Negotiation', value: statusCounts.negotiation, color: '#f59e0b' },
-      { name: 'Contract', value: statusCounts.contract, color: '#10b981' },
-      { name: 'Completed', value: statusCounts.completed, color: '#8b5cf6' },
-      { name: 'Cancelled', value: statusCounts.cancelled, color: '#ef4444' },
+      { name: 'Negotiations', value: statusCounts.negotiations, color: '#8b5cf6' },
+      { name: 'Commercial Proposal', value: statusCounts['Commercial Proposal'], color: '#f59e0b' },
+      { name: 'Ожидание', value: statusCounts['waiting'], color: '#f97316' },
+      { name: 'Signed', value: statusCounts['Signed'], color: '#10b981' },
+      { name: 'Execution', value: statusCounts['Execution'], color: '#06b6d4' },
+      { name: 'Completed', value: statusCounts['Completed'], color: '#10b981' },
     ].filter(item => item.value > 0);
   };
 
   const getRevenueData = () => {
     const topProjects = projects.sort((a, b) => b.amount - a.amount).slice(0, 5);
     return topProjects.map(p => ({
-      name: p.contractName.substring(0, 15),
+      name: p.contract_name.substring(0, 15),
       revenue: p.amount,
-      expenses: p.contractorCosts,
+      expenses: p.contractor_costs,
     }));
   };
 
@@ -106,7 +112,7 @@ export default function AnalyticsPage() {
   const probabilityData = getProbabilityData();
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen">
       <Navigation />
       
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">

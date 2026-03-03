@@ -1,4 +1,4 @@
-export type ProjectStatus = 'lead' | 'negotiation' | 'contract' | 'completed' | 'cancelled';
+export type ProjectStatus = 'lead' | 'negotiations' | 'Commercial Proposal' | 'waiting' | 'Signed' | 'Execution' | 'Completed';
 
 export interface User {
   id: string;
@@ -51,20 +51,18 @@ export interface Customer {
 
 export interface Project {
   id: string;
-  userId: string;
-  contractName: string;
-  customerName: string;
-  customerId?: string;
+  user_id: string;
+  contract_name: string;
+  customer_name: string;
   amount: number;
   probability: number;
-  contractorCosts: number;
+  contractor_costs: number;
   notes?: string;
   status: ProjectStatus;
-  isActive: boolean;
-  createdDate: Date;
-  expenses: Expense[];
-  income: Income[];
-  tags: Tag[];
+  is_active: boolean;
+  created_at?: string;
+  updated_at?: string;
+  synced_at?: string;
 }
 
 export interface DashboardMetrics {

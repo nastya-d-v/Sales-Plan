@@ -2,54 +2,20 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { useStore } from '@/lib/store';
+import { useTheme } from '@/components/ThemeProvider';
 import { t } from '@/lib/i18n';
 import { Button } from './ui/Button';
+import BurgerMenu from './BurgerMenu';
 
 export default function Navigation() {
-  const pathname = usePathname();
   const router = useRouter();
-  const { currentLanguage, setLanguage, theme, setTheme } = useStore();
-
-  const navItems = [
-    { href: '/dashboard', label: t('nav.dashboard', currentLanguage), icon: '📊' },
-    { href: '/projects', label: t('nav.projects', currentLanguage), icon: '📋' },
-    { href: '/analytics', label: t('nav.analytics', currentLanguage), icon: '📈' },
-    { href: '/settings', label: t('nav.settings', currentLanguage), icon: '⚙️' },
-  ];
-
-  const isActive = (href: string) => pathname === href || pathname.startsWith(href + '/');
+  const { accentColor } = useTheme();
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
     router.push('/auth/login');
-  };
-
-  const handleLanguageChange = (lang: 'ru' | 'en') => {
-    setLanguage(lang);
-  };
-
-  const handleThemeChange = (newTheme: typeof theme) => {
-    setTheme(newTheme);
-    document.documentElement.style.setProperty('--color-primary', getThemeColor(newTheme));
-  };
-
-  const getThemeColor = (themeName: typeof theme): string => {
-    const colors: Record<string, string> = {
-      'blue': '#2563eb',
-      'green': '#059669',
-      'purple': '#7c3aed',
-      'orange': '#ea580c',
-      'red': '#dc2626',
-      'pink': '#db2777',
-      'teal': '#0d9488',
-      'indigo': '#4f46e5',
-      'light': '#ffffff',
-      'dark': '#1f2937',
-    };
-    return colors[themeName] || colors.blue;
   };
 
   return (
@@ -59,59 +25,25 @@ export default function Navigation() {
           {/* Logo */}
           <Link href="/dashboard" className="flex items-center space-x-2">
             <span className="text-2xl">📈</span>
-            <span className="font-bold text-xl text-blue-600">Sales Plan</span>
+            <span className="font-bold text-xl" style={{ color: accentColor }}>Sales Plan</span>
           </Link>
 
-          {/* Nav Items */}
-          <div className="hidden md:flex items-center space-x-1">
-            {navItems.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                  isActive(item.href)
-                    ? 'bg-blue-100 text-blue-700'
-                    : 'text-gray-600 hover:bg-gray-100'
-                }`}
-              >
-                <span className="mr-1">{item.icon}</span>
-                {item.label}
-              </Link>
-            ))}
-          </div>
-
           {/* Right side controls */}
-          <div className="flex items-center space-x-2">
-            {/* Language selector */}
-            <select
-              value={currentLanguage}
-              onChange={(e) => handleLanguageChange(e.target.value as 'ru' | 'en')}
-              className="px-2 py-1 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="ru">🇷🇺 Русский</option>
-              <option value="en">🇬🇧 English</option>
-            </select>
+          <div className="flex items-center space-x-3">
+            {/* Burger Menu */}
+            <BurgerMenu />
 
-            {/* Theme selector */}
-            <select
-              value={theme}
-              onChange={(e) => handleThemeChange(e.target.value as typeof theme)}
-              className="px-2 py-1 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="blue">🔵 Blue</option>
-              <option value="green">🟢 Green</option>
-              <option value="purple">🟣 Purple</option>
-              <option value="orange">🟠 Orange</option>
-              <option value="red">🔴 Red</option>
-            </select>
-
-            {/* Logout button */}
+            {/* Logout button - Exit icon */}
             <Button
               variant="ghost"
               size="sm"
               onClick={handleLogout}
+              title="Выход"
+              className="px-3 py-2"
             >
-              🚪 {t('nav.logout', currentLanguage)}
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5m0 0l-5-5"/>
+              </svg>
             </Button>
           </div>
         </div>
