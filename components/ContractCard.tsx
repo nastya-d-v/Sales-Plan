@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { formatCurrency, getStatusLabelForDisplay } from '@/lib/utils';
+import { t } from '@/lib/i18n';
 import { projectService } from '@/lib/services/projectService';
 import { useStore } from '@/lib/store';
 import { useTheme } from '@/components/ThemeProvider';
@@ -13,11 +14,13 @@ interface ContractCardProps {
   onEdit?: (project: Project) => void;
   onStatusChange?: (project: Project) => void;
   theme?: string;
+  language?: 'ru' | 'en';
 }
 
-export default function ContractCard({ project, onEdit, onStatusChange, theme: themeProp }: ContractCardProps) {
+export default function ContractCard({ project, onEdit, onStatusChange, theme: themeProp, language = 'ru' }: ContractCardProps) {
   const [isUpdating, setIsUpdating] = useState(false);
-  const { updateProject, theme: themeFromStore } = useStore();
+  const { updateProject, theme: themeFromStore, currentLanguage } = useStore();
+  const lang = language ?? currentLanguage ?? 'ru';
   const { theme: themeFromContext, accentColor } = useTheme();
   const theme = themeProp ?? themeFromStore ?? themeFromContext;
 
@@ -54,7 +57,6 @@ export default function ContractCard({ project, onEdit, onStatusChange, theme: t
       console.log(`✅ Контракт "${project.contract_name}" теперь ${!project.is_active ? 'активен' : 'неактивен'}`);
     } catch (error) {
       console.error('❌ Ошибка при изменении статуса активности:', error);
-      alert('Ошибка при изменении статуса активности');
     } finally {
       setIsUpdating(false);
     }
@@ -127,7 +129,7 @@ export default function ContractCard({ project, onEdit, onStatusChange, theme: t
           {/* Status Badge - белый фон для видимости на любой теме */}
           <div className="mt-3">
             <span className={`inline-block text-xs px-3 py-1.5 rounded-full font-medium bg-white border-2 shadow-sm ${getStatusColor(project.status).border} ${getStatusColor(project.status).text}`}>
-              {getStatusLabelForDisplay(project.status)}
+              {getStatusLabelForDisplay(project.status, lang)}
             </span>
           </div>
         </div>
@@ -137,25 +139,25 @@ export default function ContractCard({ project, onEdit, onStatusChange, theme: t
           <div className="text-center">
             <div className="flex items-center gap-1.5 mb-2 justify-center">
               <span className="text-lg">●</span>
-              <p className="text-xs text-gray-600">Сумма</p>
+              <p className="text-xs text-gray-600">{t('project.amountShort', lang)}</p>
             </div>
-            <p className="font-bold text-gray-900 text-base">{formatCurrency(project.amount)}</p>
+            <p className="font-bold text-gray-900 text-base">{formatCurrency(project.amount, lang === 'en' ? 'USD' : 'RUB')}</p>
           </div>
           
           <div className="text-center">
             <div className="flex items-center gap-1.5 mb-2 justify-center">
               <span className="text-lg text-red-600">●</span>
-              <p className="text-xs text-gray-600">Затраты</p>
+              <p className="text-xs text-gray-600">{t('project.costsShort', lang)}</p>
             </div>
-            <p className="font-bold text-red-600 text-base">{formatCurrency(project.contractor_costs)}</p>
+            <p className="font-bold text-red-600 text-base">{formatCurrency(project.contractor_costs, lang === 'en' ? 'USD' : 'RUB')}</p>
           </div>
           
           <div className="text-center">
             <div className="flex items-center gap-1.5 mb-2 justify-center">
               <span className="text-lg text-green-600">●</span>
-              <p className="text-xs text-gray-600">Прибыль</p>
+              <p className="text-xs text-gray-600">{t('project.profitShort', lang)}</p>
             </div>
-            <p className="font-bold text-green-600 text-base">{formatCurrency(profitAmount)}</p>
+            <p className="font-bold text-green-600 text-base">{formatCurrency(profitAmount, lang === 'en' ? 'USD' : 'RUB')}</p>
           </div>
 
           <button
@@ -183,7 +185,7 @@ export default function ContractCard({ project, onEdit, onStatusChange, theme: t
       {/* Probability Section */}
       <div className={`mb-4 py-4 border-b ${cardColors.borderBottom}`}>
         <div className="flex justify-between items-center mb-3">
-          <span className="text-xs text-gray-600">% Вероятность</span>
+          <span className="text-xs text-gray-600">{t('project.probabilityPercent', lang)}</span>
           <span className="text-sm font-bold" style={{ color: getColorByPercent(probability) }}>{probability}%</span>
         </div>
         <input 
@@ -203,21 +205,21 @@ export default function ContractCard({ project, onEdit, onStatusChange, theme: t
 
       {/* Expected Amount Row - Text Left, Price Right */}
       <div className="flex justify-between items-center gap-4 mb-3 py-2">
-        <p className="text-xs text-gray-600">С учетом вероятности</p>
-        <p className="font-bold text-lg" style={{ color: accentColor }}>{formatCurrency(amountWithProbability)}</p>
+        <p className="text-xs text-gray-600">{t('project.withProbability', lang)}</p>
+        <p className="font-bold text-lg" style={{ color: accentColor }}>{formatCurrency(amountWithProbability, lang === 'en' ? 'USD' : 'RUB')}</p>
       </div>
 
       {/* Notes Row - Only show if notes exist */}
       {project.notes && (
         <div className="mb-3 py-2 px-3 bg-gray-100 rounded-lg border-l-2 border-blue-400">
-          <p className="text-xs text-gray-600 font-semibold mb-1">Примечание</p>
+          <p className="text-xs text-gray-600 font-semibold mb-1">{t('project.note', lang)}</p>
           <p className="text-sm text-gray-700">{project.notes}</p>
         </div>
       )}
 
       {/* Active Toggle Row */}
       <div className="flex justify-between items-center gap-4 py-2">
-        <p className="text-xs text-gray-600">Активен</p>
+        <p className="text-xs text-gray-600">{t('project.activeLabel', lang)}</p>
         <button
           onClick={(e) => {
             e.stopPropagation();

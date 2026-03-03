@@ -45,6 +45,8 @@ export default function ProjectsPage() {
     notes: '',
   });
   const [user, setUser] = useState<any>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     const loadData = async () => {
@@ -105,13 +107,17 @@ export default function ProjectsPage() {
   const handleCloseDialog = () => {
     setShowDialog(false);
     setEditingProject(null);
+    setFormError(null);
+    setIsSaving(false);
   };
 
   const handleSaveProject = async () => {
     if (!user || !formData.contract_name || !formData.customer_name || !formData.amount) {
-      alert('Please fill in all required fields');
+      setFormError('Заполните все обязательные поля');
       return;
     }
+    setFormError(null);
+    setIsSaving(true);
 
     try {
       const projectData = {
@@ -140,19 +146,20 @@ export default function ProjectsPage() {
     } catch (error) {
       console.error('Failed to save project:', error);
       const errorMessage = error instanceof Error ? error.message : (error && typeof error === 'object' && 'message' in error ? String((error as { message: unknown }).message) : 'Неизвестная ошибка');
-      alert(`Ошибка при сохранении контракта: ${errorMessage}`);
+      setFormError(errorMessage);
+    } finally {
+      setIsSaving(false);
     }
   };
 
   const handleDeleteProject = async (id: string) => {
-    if (confirm('Are you sure?')) {
-      try {
-        await projectService.deleteProject(id);
-        deleteProject(id);
-      } catch (error) {
-        console.error('Failed to delete project:', error);
-        alert('Failed to delete project');
-      }
+    try {
+      await projectService.deleteProject(id);
+      deleteProject(id);
+      handleCloseDialog();
+    } catch (error) {
+      console.error('Failed to delete project:', error);
+      setFormError(error instanceof Error ? error.message : 'Ошибка при удалении контракта');
     }
   };
 
@@ -259,19 +266,24 @@ export default function ProjectsPage() {
             <div className={`bg-gradient-to-b ${colors.dialogHeader} pt-6 pb-4 px-6`}>
               <DialogHeader className="mb-0" themeColor={theme}>
                 <DialogTitle className="text-center text-lg font-bold text-gray-800">
-                  {editingProject ? 'Редактировать контракт' : 'Добавить контракт'}
+                  {editingProject ? t('project.editContract', currentLanguage) : t('project.addContract', currentLanguage)}
                 </DialogTitle>
               </DialogHeader>
             </div>
             <div className="space-y-4 p-6">
+              {formError && (
+                <div className="text-sm text-red-600 bg-red-50 p-3 rounded-xl">
+                  {formError}
+                </div>
+              )}
               {/* ЗАКАЗЧИК */}
               <div>
-                <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Заказчик</label>
+                <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">{t('form.customerLabel', currentLanguage)}</label>
                 <div className="bg-white rounded-xl p-4">
                   <Input
                     value={formData.customer_name}
                     onChange={(e) => setFormData({ ...formData, customer_name: e.target.value })}
-                    placeholder="Введите заказчика"
+                    placeholder={t('form.enterCustomer', currentLanguage)}
                     className="border-0 bg-transparent text-gray-900 font-medium focus:outline-none"
                   />
                 </div>
@@ -279,13 +291,13 @@ export default function ProjectsPage() {
 
               {/* ДЕТАЛИ КОНТРАКТА */}
               <div>
-                <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Детали Контракта</label>
+                <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">{t('form.contractDetails', currentLanguage)}</label>
                 <div className="bg-white rounded-xl overflow-hidden">
                   <div className="p-4 border-b border-gray-200">
                     <Input
                       value={formData.contract_name}
                       onChange={(e) => setFormData({ ...formData, contract_name: e.target.value })}
-                      placeholder="Название контракта"
+                      placeholder={t('form.contractNamePlaceholder', currentLanguage)}
                       className="border-0 bg-transparent text-gray-900 font-medium focus:outline-none placeholder-gray-400"
                     />
                   </div>
@@ -294,7 +306,7 @@ export default function ProjectsPage() {
                       type="number"
                       value={formData.amount}
                       onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
-                      placeholder="Сумма"
+                      placeholder={t('form.amountPlaceholder', currentLanguage)}
                       className="border-0 bg-transparent text-gray-900 font-medium focus:outline-none placeholder-gray-400 [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                     />
                   </div>
@@ -303,7 +315,7 @@ export default function ProjectsPage() {
                       type="number"
                       value={formData.contractor_costs}
                       onChange={(e) => setFormData({ ...formData, contractor_costs: e.target.value })}
-                      placeholder="Затраты"
+                      placeholder={t('form.costsPlaceholder', currentLanguage)}
                       className="border-0 bg-transparent text-gray-900 font-medium focus:outline-none placeholder-gray-400 [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                     />
                   </div>
@@ -312,7 +324,7 @@ export default function ProjectsPage() {
 
               {/* ВЕРОЯТНОСТЬ */}
               <div>
-                <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Вероятность</label>
+                <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">{t('form.probabilityLabel', currentLanguage)}</label>
                 <div className="bg-white rounded-xl p-4">
                   <div className="text-4xl font-bold mb-4" style={{ color: accentColor }}>{formData.probability}%</div>
                   <input
@@ -331,7 +343,7 @@ export default function ProjectsPage() {
 
               {/* СТАТУС */}
               <div>
-                <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Статус</label>
+                <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">{t('form.statusLabel', currentLanguage)}</label>
                 <div className="bg-white rounded-xl p-4">
                   <div className="relative">
                     <select
@@ -340,13 +352,13 @@ export default function ProjectsPage() {
                       className="w-full px-4 py-2 border border-blue-300 rounded-lg appearance-none bg-white cursor-pointer text-sm font-medium focus:outline-none"
                       style={{ color: accentColor }}
                     >
-                      <option value="lead">👤 Лид/Инициализация</option>
-                      <option value="negotiations">💬 Переговоры</option>
-                      <option value="Commercial Proposal">📄 Коммерческое предложение</option>
-                      <option value="waiting">⏱️ Ожидание</option>
-                      <option value="Signed">📜 Заключен</option>
-                      <option value="Execution">⚙️ Исполнен</option>
-                      <option value="Completed">✓ Завершен</option>
+                      <option value="lead">👤 {t('form.statusLead', currentLanguage)}</option>
+                      <option value="negotiations">💬 {t('form.statusNegotiations', currentLanguage)}</option>
+                      <option value="Commercial Proposal">📄 {t('form.statusProposal', currentLanguage)}</option>
+                      <option value="waiting">⏱️ {t('form.statusWaiting', currentLanguage)}</option>
+                      <option value="Signed">📜 {t('form.statusSigned', currentLanguage)}</option>
+                      <option value="Execution">⚙️ {t('form.statusExecution', currentLanguage)}</option>
+                      <option value="Completed">✓ {t('form.statusCompleted', currentLanguage)}</option>
                     </select>
                     <svg className="absolute right-3 top-2.5 w-5 h-5 pointer-events-none" fill="currentColor" viewBox="0 0 24 24" style={{ color: accentColor }}>
                       <path d="M7 10l5 5 5-5z" />
@@ -357,12 +369,12 @@ export default function ProjectsPage() {
 
               {/* ПРИМЕЧАНИЯ */}
               <div>
-                <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Примечания</label>
+                <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">{t('form.notesLabel', currentLanguage)}</label>
                 <div className="bg-white rounded-xl p-4">
                   <Input
                     value={formData.notes}
                     onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                    placeholder="Статус или комментарий"
+                    placeholder={t('form.notesPlaceholder', currentLanguage)}
                     className="border-0 bg-transparent text-gray-600 placeholder-gray-400 focus:outline-none"
                   />
                 </div>
@@ -371,12 +383,7 @@ export default function ProjectsPage() {
               {/* DELETE BUTTON */}
               {editingProject && (
                 <button
-                  onClick={() => {
-                    if (confirm('Вы уверены, что хотите удалить контракт?')) {
-                      handleDeleteProject(editingProject.id);
-                      handleCloseDialog();
-                    }
-                  }}
+                  onClick={() => handleDeleteProject(editingProject.id)}
                   className="w-full py-3 px-4 rounded-xl bg-red-50 text-red-600 hover:bg-red-100 transition-colors flex items-center justify-center gap-2 text-sm font-medium mt-2"
                 >
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -385,16 +392,16 @@ export default function ProjectsPage() {
                     <line x1="10" y1="11" x2="10" y2="17"></line>
                     <line x1="14" y1="11" x2="14" y2="17"></line>
                   </svg>
-                  Удалить контракт
+                  {t('project.deleteContract', currentLanguage)}
                 </button>
               )}
             </div>
             <div className={`${colors.dialogBg} px-6 py-4 flex gap-3 justify-between border-t`} style={{borderColor: accentColor}}>
-              <Button variant="secondary" onClick={handleCloseDialog} className="bg-white hover:bg-gray-100 text-gray-700">
-                Отмена
+              <Button type="button" variant="secondary" onClick={handleCloseDialog} disabled={isSaving} className="bg-white hover:bg-gray-100 text-gray-700">
+                {t('form.cancel', currentLanguage)}
               </Button>
-              <Button onClick={handleSaveProject} className={`${colors.button} ${colors.buttonHover} text-white`}>
-                Сохранить
+              <Button type="button" onClick={handleSaveProject} loading={isSaving} disabled={isSaving} className={`${colors.button} ${colors.buttonHover} text-white`}>
+                {t('form.save', currentLanguage)}
               </Button>
             </div>
           </DialogContent>

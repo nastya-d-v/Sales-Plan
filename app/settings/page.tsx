@@ -16,6 +16,7 @@ export default function SettingsPage() {
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<any>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
 
   useEffect(() => {
     const loadData = async () => {
@@ -37,29 +38,21 @@ export default function SettingsPage() {
   }, [router]);
 
   const handleChangePassword = async () => {
-    const newPassword = prompt('Enter new password:');
-    if (!newPassword) return;
+    if (!newPassword.trim()) return;
 
     setIsSaving(true);
     try {
-      const { error } = await supabase.auth.updateUser({
-        password: newPassword,
-      });
-
-      if (error) {
-        alert('Error: ' + error.message);
-      } else {
-        alert('Password changed successfully!');
-      }
+      await supabase.auth.updateUser({ password: newPassword.trim() });
+      setNewPassword('');
     } catch (err) {
-      alert('Failed to change password');
+      console.error('Failed to change password:', err);
     } finally {
       setIsSaving(false);
     }
   };
 
   const handleExportData = () => {
-    alert('Export feature coming soon!');
+    // Export feature coming soon
   };
 
   if (loading) {
@@ -94,8 +87,15 @@ export default function SettingsPage() {
               value={user?.email || ''}
               disabled
             />
-            <Button onClick={handleChangePassword} loading={isSaving}>
-              Change Password
+            <Input
+              label="Новый пароль"
+              type="password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              placeholder="Введите новый пароль"
+            />
+            <Button onClick={handleChangePassword} loading={isSaving} disabled={!newPassword.trim()}>
+              Сменить пароль
             </Button>
           </CardContent>
         </Card>

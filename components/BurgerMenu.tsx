@@ -2,18 +2,30 @@
 
 import React, { useState, useEffect } from 'react';
 import { useStore } from '@/lib/store';
+import { t } from '@/lib/i18n';
 import { Button } from './ui/Button';
 import { exportToExcel, generatePDFHTML } from '@/lib/exportUtils';
 import { getStatusLabelForDisplay } from '@/lib/utils';
 
-export default function BurgerMenu() {
-  const [isOpen, setIsOpen] = useState(false);
+interface BurgerMenuProps {
+  isOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}
+
+export default function BurgerMenu({ isOpen: controlledOpen, onOpenChange }: BurgerMenuProps = {}) {
+  const [internalOpen, setInternalOpen] = useState(false);
+  const isControlled = onOpenChange !== undefined;
+  const isOpen = isControlled ? (controlledOpen ?? false) : internalOpen;
+  const setIsOpen = (open: boolean) => {
+    if (onOpenChange) onOpenChange(open);
+    else setInternalOpen(open);
+  };
   const [expandedCustomers, setExpandedCustomers] = useState(false);
   const [expandedStatuses, setExpandedStatuses] = useState(false);
   const [selectedCustomers, setSelectedCustomers] = useState<Set<string>>(new Set());
   const [selectedStatuses, setSelectedStatuses] = useState<Set<string>>(new Set());
   const [allProjects, setAllProjects] = useState<any[]>([]);
-  const { theme, setTheme, projects, setProjects } = useStore();
+  const { theme, setTheme, projects, setProjects, currentLanguage, setLanguage } = useStore();
 
   const themeButtonColors: Record<string, { button: string; buttonHover: string }> = {
     'blue': { button: 'bg-blue-600', buttonHover: 'hover:bg-blue-700' },
@@ -72,25 +84,17 @@ export default function BurgerMenu() {
 
   const handleExportExcel = () => {
     const currentProjects = useStore.getState().projects;
-    if (currentProjects.length === 0) {
-      alert('Нет данных для экспорта');
-      return;
-    }
+    if (currentProjects.length === 0) return;
     try {
       exportToExcel(currentProjects, `contracts_${new Date().toISOString().split('T')[0]}.xlsx`);
-      alert('✅ Экспорт в Excel выполнен успешно');
     } catch (error) {
       console.error('Error exporting to Excel:', error);
-      alert('❌ Ошибка при экспорте в Excel');
     }
   };
 
   const handleExportPdf = () => {
     const currentProjects = useStore.getState().projects;
-    if (currentProjects.length === 0) {
-      alert('Нет данных для экспорта');
-      return;
-    }
+    if (currentProjects.length === 0) return;
     try {
       const html = generatePDFHTML(currentProjects);
       
@@ -105,7 +109,6 @@ export default function BurgerMenu() {
       }
     } catch (error) {
       console.error('Error exporting to PDF:', error);
-      alert('❌ Ошибка при экспорте в PDF');
     }
   };
 
@@ -172,10 +175,10 @@ export default function BurgerMenu() {
         </svg>
       </Button>
 
-      {/* Overlay */}
+      {/* Overlay - z-30 so nav buttons (z-50) stay clickable */}
       {isOpen && (
         <div
-          className="fixed inset-0 bg-black/40 z-40 transition-opacity duration-300"
+          className="fixed inset-0 bg-black/40 z-30 transition-opacity duration-300"
           onClick={() => setIsOpen(false)}
         />
       )}
@@ -189,7 +192,7 @@ export default function BurgerMenu() {
         <div className="p-6">
           {/* Header */}
           <div className="flex justify-between items-center mb-8">
-            <h2 className="text-2xl font-bold text-gray-900">Меню</h2>
+            <h2 className="text-2xl font-bold text-gray-900">{t('menu.title', currentLanguage)}</h2>
             <button
               onClick={() => setIsOpen(false)}
               className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
@@ -201,9 +204,42 @@ export default function BurgerMenu() {
             </button>
           </div>
 
+          {/* Language Section */}
+          <div className="mb-8">
+            <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-4">{t('menu.language', currentLanguage)}</h3>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => { setLanguage('ru'); setIsOpen(false); }}
+                className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl border-2 transition-all font-medium text-sm ${
+                  currentLanguage === 'ru'
+                    ? 'border-gray-900 bg-gray-50 shadow-md'
+                    : 'border-gray-200 hover:border-gray-300 bg-white'
+                }`}
+              >
+                <span className="text-xl">🇷🇺</span>
+                Русский
+              </button>
+              <button
+                type="button"
+                onClick={() => { setLanguage('en'); setIsOpen(false); }}
+                className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl border-2 transition-all font-medium text-sm ${
+                  currentLanguage === 'en'
+                    ? 'border-gray-900 bg-gray-50 shadow-md'
+                    : 'border-gray-200 hover:border-gray-300 bg-white'
+                }`}
+              >
+                <span className="text-xl">🇺🇸</span>
+                English
+              </button>
+            </div>
+          </div>
+
+          <div className="border-t border-gray-200 my-6"></div>
+
           {/* Themes Section */}
           <div className="mb-8">
-            <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-4">Тема оформления</h3>
+            <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-4">{t('menu.theme', currentLanguage)}</h3>
             <div className="grid grid-cols-2 gap-3">
               {themes.map((t) => (
                 <button
@@ -228,7 +264,7 @@ export default function BurgerMenu() {
 
           {/* Filters Section */}
           <div className="mb-8">
-            <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-4">Фильтры</h3>
+            <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-4">{t('menu.filters', currentLanguage)}</h3>
 
             {/* Customer Filter - Expandable */}
             <div className="mb-4">
@@ -236,7 +272,7 @@ export default function BurgerMenu() {
                 onClick={() => setExpandedCustomers(!expandedCustomers)}
                 className="w-full flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
               >
-                <span className="text-sm font-semibold text-gray-700">По заказчикам</span>
+                <span className="text-sm font-semibold text-gray-700">{t('menu.byCustomers', currentLanguage)}</span>
                 <svg
                   width="16"
                   height="16"
@@ -252,7 +288,7 @@ export default function BurgerMenu() {
               {expandedCustomers && (
                 <div className="mt-2 space-y-2 max-h-48 overflow-y-auto bg-white border border-gray-200 rounded-lg p-3">
                   {uniqueCustomers.length === 0 ? (
-                    <p className="text-sm text-gray-500">Нет заказчиков</p>
+                    <p className="text-sm text-gray-500">{t('menu.noCustomers', currentLanguage)}</p>
                   ) : (
                     uniqueCustomers.map((customer) => (
                       <label key={customer} className="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-gray-100 transition-colors">
@@ -276,7 +312,7 @@ export default function BurgerMenu() {
                 onClick={() => setExpandedStatuses(!expandedStatuses)}
                 className="w-full flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
               >
-                <span className="text-sm font-semibold text-gray-700">По статусам</span>
+                <span className="text-sm font-semibold text-gray-700">{t('menu.byStatuses', currentLanguage)}</span>
                 <svg
                   width="16"
                   height="16"
@@ -292,7 +328,7 @@ export default function BurgerMenu() {
               {expandedStatuses && (
                 <div className="mt-2 space-y-2 max-h-48 overflow-y-auto bg-white border border-gray-200 rounded-lg p-3">
                   {uniqueStatuses.length === 0 ? (
-                    <p className="text-sm text-gray-500">Нет статусов</p>
+                    <p className="text-sm text-gray-500">{t('menu.noStatuses', currentLanguage)}</p>
                   ) : (
                     uniqueStatuses.map((status) => (
                       <label key={status} className="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-gray-100 transition-colors">
@@ -302,7 +338,7 @@ export default function BurgerMenu() {
                           onChange={() => handleStatusToggle(status)}
                           className="w-4 h-4 rounded border-gray-300 cursor-pointer accent-blue-600"
                         />
-                        <span className="text-sm text-gray-700 flex-1">{getStatusLabelForDisplay(status)}</span>
+                        <span className="text-sm text-gray-700 flex-1">{getStatusLabelForDisplay(status, currentLanguage)}</span>
                       </label>
                     ))
                   )}
@@ -316,13 +352,13 @@ export default function BurgerMenu() {
                 onClick={handleApplyFilter}
                 className={`flex-1 px-3 py-2 ${buttonColors.button} text-white rounded-lg ${buttonColors.buttonHover} transition-colors text-sm font-semibold`}
               >
-                Применить
+                {t('menu.apply', currentLanguage)}
               </button>
               <button
                 onClick={handleClearFilter}
                 className="flex-1 px-3 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors text-sm font-semibold"
               >
-                Очистить
+                {t('menu.clear', currentLanguage)}
               </button>
             </div>
           </div>
@@ -331,21 +367,21 @@ export default function BurgerMenu() {
 
           {/* Export Section */}
           <div>
-            <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-4">Экспорт</h3>
+            <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-4">{t('menu.export', currentLanguage)}</h3>
             <div className="space-y-3">
               <button
                 onClick={handleExportExcel}
                 className="w-full px-4 py-3 bg-gradient-to-r from-green-50 to-green-100 text-green-700 border border-green-300 rounded-xl hover:shadow-lg transition-all duration-200 text-sm font-semibold flex items-center justify-center gap-2"
               >
                 <span>📊</span>
-                Экспорт в Excel
+                {t('menu.exportExcel', currentLanguage)}
               </button>
               <button
                 onClick={handleExportPdf}
                 className="w-full px-4 py-3 bg-gradient-to-r from-red-50 to-red-100 text-red-700 border border-red-300 rounded-xl hover:shadow-lg transition-all duration-200 text-sm font-semibold flex items-center justify-center gap-2"
               >
                 <span>📄</span>
-                Экспорт в PDF
+                {t('menu.exportPdf', currentLanguage)}
               </button>
             </div>
           </div>

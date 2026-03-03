@@ -40,7 +40,7 @@ export const useStore = create<AppState>()(
 
       setProjects: (projects) => set({ projects }),
   addProject: (project) => set((state) => ({ 
-    projects: [...state.projects, project] 
+    projects: [project, ...state.projects] 
   })),
   updateProject: (id, updates) => set((state) => ({
     projects: state.projects.map((p) => p.id === id ? { ...p, ...updates } : p)

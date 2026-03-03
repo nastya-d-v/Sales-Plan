@@ -23,6 +23,8 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
   const [showDialog, setShowDialog] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
@@ -121,15 +123,17 @@ export default function DashboardPage() {
   const handleCloseDialog = () => {
     setShowDialog(false);
     setEditingProject(null);
+    setFormError(null);
+    setIsSaving(false);
   };
 
   const handleSaveProject = async () => {
-    console.log('📝 handleSaveProject вызван, editingProject:', editingProject);
-    
     if (!user || !formData.contract_name || !formData.customer_name || !formData.amount) {
-      alert('Заполните все обязательные поля');
+      setFormError('Заполните все обязательные поля');
       return;
     }
+    setFormError(null);
+    setIsSaving(true);
 
     try {
       const projectData = {
@@ -157,7 +161,6 @@ export default function DashboardPage() {
         setProjects(updatedProjects);
         const dashboardMetrics = calculateProjectMetrics(updatedProjects);
         setMetrics(dashboardMetrics);
-        alert('✅ Контракт успешно обновлен');
       } else {
         console.log('➕ Создание нового проекта');
         const newProject = await projectService.createProject({
@@ -167,36 +170,35 @@ export default function DashboardPage() {
         console.log('✅ Новый проект создан:', newProject);
         
         addProject(newProject);
-        const updatedProjects = [...projects, newProject];
+        const updatedProjects = [newProject, ...projects];
         setProjects(updatedProjects);
         const dashboardMetrics = calculateProjectMetrics(updatedProjects);
         setMetrics(dashboardMetrics);
-        alert('✅ Контракт успешно добавлен');
       }
 
       handleCloseDialog();
     } catch (error) {
-      console.error('❌ Failed to save project:', error);
+      console.error('Failed to save project:', error);
       const errorMessage = error instanceof Error ? error.message : (error && typeof error === 'object' && 'message' in error ? String((error as { message: unknown }).message) : 'Неизвестная ошибка');
-      alert(`❌ Ошибка при сохранении контракта: ${errorMessage}`);
+      setFormError(errorMessage);
+    } finally {
+      setIsSaving(false);
     }
   };
 
   const handleDeleteProject = async (id: string) => {
-    if (confirm('Вы уверены?')) {
-      try {
-        await projectService.deleteProject(id);
-        deleteProject(id);
-        const updatedProjects = projects.filter(p => p.id !== id);
-        setProjects(updatedProjects);
-        const dashboardMetrics = calculateProjectMetrics(updatedProjects);
-        setMetrics(dashboardMetrics);
-        handleCloseDialog();
-      } catch (error) {
-        console.error('Failed to delete project:', error);
-        const errorMessage = error instanceof Error ? error.message : 'Неизвестная ошибка';
-        alert(`Ошибка при удалении контракта: ${errorMessage}`);
-      }
+    try {
+      await projectService.deleteProject(id);
+      deleteProject(id);
+      const updatedProjects = projects.filter(p => p.id !== id);
+      setProjects(updatedProjects);
+      const dashboardMetrics = calculateProjectMetrics(updatedProjects);
+      setMetrics(dashboardMetrics);
+      handleCloseDialog();
+    } catch (error) {
+      console.error('Failed to delete project:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Неизвестная ошибка';
+      setFormError(errorMessage);
     }
   };
 
@@ -241,7 +243,7 @@ export default function DashboardPage() {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-8">
           <p className="text-xl sm:text-2xl font-semibold" style={{ color: accentColor }}>
-            Добро пожаловать, {user?.email}
+            {t('dashboard.welcome', currentLanguage)}, {user?.email}
           </p>
         </div>
 
@@ -254,7 +256,7 @@ export default function DashboardPage() {
               <div className="bg-white rounded-3xl p-6 shadow-sm border border-gray-200 flex-1">
                 <div className="flex items-start gap-3">
                   <div className="flex-shrink-0">
-                    <p className="text-xs text-gray-500 uppercase tracking-wider mb-3">Всего</p>
+                    <p className="text-xs text-gray-500 uppercase tracking-wider mb-3">{t('dashboard.total', currentLanguage)}</p>
                     <div className="text-7xl font-bold tabular-nums" style={{ color: accentColor }}>{metrics.totalProjects}</div>
                   </div>
                   <div className="grid grid-cols-2 gap-2 flex-1 min-w-0">
@@ -276,8 +278,7 @@ export default function DashboardPage() {
                       const statusKey = String(status || '').trim().toLowerCase();
                       const isWaiting = statusKey.includes('waiting');
                       const colors = statusColors[status] || statusColors[statusKey] || (isWaiting ? { bg: 'bg-orange-100', text: 'text-orange-700', dot: 'bg-orange-500' } : { bg: 'bg-gray-100', text: 'text-gray-700', dot: 'bg-gray-500' });
-                      const label = getStatusLabelForDisplay(status);
-                      const displayLabel = (label === 'waiting' || String(label).toLowerCase() === 'waiting') ? 'Ожидание' : label;
+                      const displayLabel = getStatusLabelForDisplay(status, currentLanguage);
                       
                       const isSelected = statusFilter === status;
                       return (
@@ -297,24 +298,24 @@ export default function DashboardPage() {
               </div>
 
               <div className="bg-white rounded-3xl p-6 shadow-sm border border-gray-200 flex-1">
-                <p className="text-xs text-gray-500 uppercase tracking-wider mb-2">Общая Сумма</p>
+                <p className="text-xs text-gray-500 uppercase tracking-wider mb-2">{t('dashboard.totalAmount', currentLanguage)}</p>
                 <div className="flex justify-between items-center">
                   <div className="text-4xl font-bold text-orange-600">
-                    {formatCurrency(metrics.totalRevenue)}
+                    {formatCurrency(metrics.totalRevenue, currentLanguage === 'en' ? 'USD' : 'RUB')}
                   </div>
                   <div className="w-14 h-14 rounded-full bg-orange-100 flex items-center justify-center flex-shrink-0">
                     <div className="w-10 h-10 rounded-full bg-orange-600 flex items-center justify-center text-white text-xl font-bold">
-                      ₽
+                      {currentLanguage === 'en' ? '$' : '₽'}
                     </div>
                   </div>
                 </div>
               </div>
 
               <div className="bg-white rounded-3xl p-6 shadow-sm border border-gray-200 flex-1">
-                <p className="text-xs text-gray-500 uppercase tracking-wider mb-2">Прибыль</p>
+                <p className="text-xs text-gray-500 uppercase tracking-wider mb-2">{t('dashboard.profit', currentLanguage)}</p>
                 <div className="flex justify-between items-center">
                   <div className="text-4xl font-bold text-green-600">
-                    {formatCurrency(metrics.totalProfit)}
+                    {formatCurrency(metrics.totalProfit, currentLanguage === 'en' ? 'USD' : 'RUB')}
                   </div>
                   <div className="w-14 h-14 rounded-full bg-green-100 flex items-center justify-center flex-shrink-0">
                     <div className="w-10 h-10 rounded-full bg-green-600 flex items-center justify-center">
@@ -331,7 +332,7 @@ export default function DashboardPage() {
             {/* Right Column - Distribution by Customer and Top Customer */}
             <div className="lg:col-span-2 space-y-4">
               <div className="bg-white rounded-3xl p-6 shadow-sm border border-gray-200">
-                <p className="text-xs text-gray-500 uppercase tracking-wider mb-4">Распределение по заказчикам</p>
+                <p className="text-xs text-gray-500 uppercase tracking-wider mb-4">{t('dashboard.customerDistribution', currentLanguage)}</p>
                 {projects.length > 0 ? (
                   <div className="flex flex-col items-center py-4">
                     {/* Calculate customer distribution */}
@@ -416,7 +417,7 @@ export default function DashboardPage() {
                   </div>
                 ) : (
                   <div className="text-center py-8">
-                    <p className="text-gray-500">Нет данных для отображения</p>
+                    <p className="text-gray-500">{t('dashboard.noDataToDisplay', currentLanguage)}</p>
                   </div>
                 )}
               </div>
@@ -428,14 +429,14 @@ export default function DashboardPage() {
                 );
                 return (
                   <div className="bg-white rounded-3xl p-6 shadow-sm border border-gray-200">
-                    <p className="text-xs text-gray-500 uppercase tracking-wider mb-4">Ключевой заказчик</p>
+                    <p className="text-xs text-gray-500 uppercase tracking-wider mb-4">{t('dashboard.keyCustomer', currentLanguage)}</p>
                     <div className="flex justify-between items-center">
                       <div className="space-y-2">
                         <div>
                           <p className="font-semibold text-lg" style={{ color: '#eab308' }}>{topProject.customer_name}</p>
                         </div>
                         <div>
-                          <p className="font-bold text-2xl" style={{ color: '#eab308' }}>{formatCurrency(topProject.amount)}</p>
+                          <p className="font-bold text-2xl" style={{ color: '#eab308' }}>{formatCurrency(topProject.amount, currentLanguage === 'en' ? 'USD' : 'RUB')}</p>
                         </div>
                       </div>
                       <div className="w-14 h-14 rounded-full bg-amber-100 flex items-center justify-center flex-shrink-0 shadow-sm">
@@ -456,7 +457,7 @@ export default function DashboardPage() {
         {/* Contracts Section */}
         <div className="mb-8">
           <div className="flex justify-between items-center mb-6">
-            <h2 className="text-2xl font-bold text-gray-900">Контракты</h2>
+            <h2 className="text-2xl font-bold text-gray-900">{t('dashboard.contracts', currentLanguage)}</h2>
             <button
               onClick={() => handleOpenDialog()}
               className={`w-12 h-12 rounded-full ${colors.button} ${colors.buttonHover} flex items-center justify-center text-white shadow-lg transition-colors`}
@@ -477,9 +478,9 @@ export default function DashboardPage() {
             <div className="space-y-4">
               {statusFilter && (
                 <p className="text-sm text-gray-600 mb-2">
-                  Фильтр: {getStatusLabelForDisplay(statusFilter)} —{' '}
+                  {t('dashboard.filter', currentLanguage)}: {getStatusLabelForDisplay(statusFilter, currentLanguage)} —{' '}
                   <button type="button" onClick={() => setStatusFilter(null)} className="text-blue-600 hover:underline font-medium">
-                    сбросить
+                    {t('form.reset', currentLanguage)}
                   </button>
                 </p>
               )}
@@ -490,6 +491,7 @@ export default function DashboardPage() {
                   key={`${project.id}-${theme}`}
                   project={project} 
                   theme={theme}
+                  language={currentLanguage}
                   onEdit={handleOpenDialog}
                   onStatusChange={(updatedProject) => {
                     const updatedProjects = projects.map(p => p.id === updatedProject.id ? updatedProject : p);
@@ -509,19 +511,19 @@ export default function DashboardPage() {
             <div className={`bg-gradient-to-b ${colors.dialogHeader} pt-6 pb-4 px-6`}>
               <DialogHeader className="mb-0" themeColor={theme}>
                 <DialogTitle className="text-center text-lg font-bold text-gray-800">
-                  {editingProject ? 'Редактировать контракт' : 'Добавить контракт'}
+                  {editingProject ? t('dashboard.editContract', currentLanguage) : t('dashboard.addContract', currentLanguage)}
                 </DialogTitle>
               </DialogHeader>
             </div>
             <div className="space-y-4 p-6">
               {/* ЗАКАЗЧИК */}
               <div>
-                <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Заказчик</label>
+                <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">{t('form.customerLabel', currentLanguage)}</label>
                 <div className="bg-white rounded-xl p-4">
                   <Input
                     value={formData.customer_name}
                     onChange={(e) => setFormData({ ...formData, customer_name: e.target.value })}
-                    placeholder="Введите заказчика"
+                    placeholder={t('form.enterCustomer', currentLanguage)}
                     className="border-0 bg-transparent text-gray-900 font-medium focus:outline-none"
                   />
                 </div>
@@ -529,13 +531,13 @@ export default function DashboardPage() {
 
               {/* ДЕТАЛИ КОНТРАКТА */}
               <div>
-                <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Детали Контракта</label>
+                <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">{t('form.contractDetails', currentLanguage)}</label>
                 <div className="bg-white rounded-xl overflow-hidden">
                   <div className="p-4 border-b border-gray-200">
                     <Input
                       value={formData.contract_name}
                       onChange={(e) => setFormData({ ...formData, contract_name: e.target.value })}
-                      placeholder="Название контракта"
+                      placeholder={t('form.contractNamePlaceholder', currentLanguage)}
                       className="border-0 bg-transparent text-gray-900 font-medium focus:outline-none placeholder-gray-400"
                     />
                   </div>
@@ -544,7 +546,7 @@ export default function DashboardPage() {
                       type="number"
                       value={formData.amount}
                       onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
-                      placeholder="Сумма"
+                      placeholder={t('form.amountPlaceholder', currentLanguage)}
                       className="border-0 bg-transparent text-gray-900 font-medium focus:outline-none placeholder-gray-400 [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                     />
                   </div>
@@ -553,7 +555,7 @@ export default function DashboardPage() {
                       type="number"
                       value={formData.contractor_costs}
                       onChange={(e) => setFormData({ ...formData, contractor_costs: e.target.value })}
-                      placeholder="Затраты"
+                      placeholder={t('form.costsPlaceholder', currentLanguage)}
                       className="border-0 bg-transparent text-gray-900 font-medium focus:outline-none placeholder-gray-400 [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                     />
                   </div>
@@ -562,7 +564,7 @@ export default function DashboardPage() {
 
               {/* ВЕРОЯТНОСТЬ */}
               <div>
-                <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Вероятность</label>
+                <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">{t('form.probabilityLabel', currentLanguage)}</label>
                 <div className="bg-white rounded-xl p-4">
                   <div className="text-4xl font-bold mb-4" style={{ color: accentColor }}>{formData.probability}%</div>
                   <input
@@ -581,7 +583,7 @@ export default function DashboardPage() {
 
               {/* СТАТУС */}
               <div>
-                <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Статус</label>
+                <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">{t('form.statusLabel', currentLanguage)}</label>
                 <div className="bg-white rounded-xl p-4">
                   <div className="relative">
                     <select
@@ -590,13 +592,13 @@ export default function DashboardPage() {
                       className="w-full px-4 py-2 border border-blue-300 rounded-lg appearance-none bg-white cursor-pointer text-sm font-medium focus:outline-none"
                       style={{ color: accentColor }}
                     >
-                      <option value="lead">👤 Лид/Инициализация</option>
-                      <option value="negotiations">💬 Переговоры</option>
-                      <option value="Commercial Proposal">📄 Коммерческое предложение</option>
-                      <option value="waiting">⏱️ Ожидание</option>
-                      <option value="Signed">📜 Заключен</option>
-                      <option value="Execution">⚙️ Исполнен</option>
-                      <option value="Completed">✓ Завершен</option>
+                      <option value="lead">👤 {t('form.statusLead', currentLanguage)}</option>
+                      <option value="negotiations">💬 {t('form.statusNegotiations', currentLanguage)}</option>
+                      <option value="Commercial Proposal">📄 {t('form.statusProposal', currentLanguage)}</option>
+                      <option value="waiting">⏱️ {t('form.statusWaiting', currentLanguage)}</option>
+                      <option value="Signed">📜 {t('form.statusSigned', currentLanguage)}</option>
+                      <option value="Execution">⚙️ {t('form.statusExecution', currentLanguage)}</option>
+                      <option value="Completed">✓ {t('form.statusCompleted', currentLanguage)}</option>
                     </select>
                     <svg className="absolute right-3 top-2.5 w-5 h-5 pointer-events-none" fill="currentColor" viewBox="0 0 24 24" style={{ color: accentColor }}>
                       <path d="M7 10l5 5 5-5z" />
@@ -605,14 +607,20 @@ export default function DashboardPage() {
                 </div>
               </div>
 
+              {formError && (
+                <div className="text-sm text-red-600 bg-red-50 p-3 rounded-xl">
+                  {formError}
+                </div>
+              )}
+
               {/* ПРИМЕЧАНИЯ */}
               <div>
-                <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Примечания</label>
+                <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">{t('form.notesLabel', currentLanguage)}</label>
                 <div className="bg-white rounded-xl p-4">
                   <Input
                     value={formData.notes}
                     onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                    placeholder="Статус или комментарий"
+                    placeholder={t('form.notesPlaceholder', currentLanguage)}
                     className="border-0 bg-transparent text-gray-600 placeholder-gray-400 focus:outline-none"
                   />
                 </div>
@@ -631,16 +639,16 @@ export default function DashboardPage() {
                       <line x1="10" y1="11" x2="10" y2="17"></line>
                       <line x1="14" y1="11" x2="14" y2="17"></line>
                     </svg>
-                    Удалить контракт
+                    {t('dashboard.deleteContract', currentLanguage)}
                   </Button>
                 )}
               </div>
               <div className="flex gap-3">
-                <Button variant="secondary" onClick={handleCloseDialog} className="bg-white hover:bg-gray-100 text-gray-700">
-                  Отмена
+                <Button type="button" variant="secondary" onClick={handleCloseDialog} disabled={isSaving} className="bg-white hover:bg-gray-100 text-gray-700">
+                  {t('form.cancel', currentLanguage)}
                 </Button>
-                <Button onClick={handleSaveProject} className={`${colors.button} ${colors.buttonHover} text-white`}>
-                  Сохранить
+                <Button type="button" onClick={handleSaveProject} loading={isSaving} disabled={isSaving} className={`${colors.button} ${colors.buttonHover} text-white`}>
+                  {t('form.save', currentLanguage)}
                 </Button>
               </div>
             </div>

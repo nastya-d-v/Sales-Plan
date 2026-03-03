@@ -25,7 +25,8 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export function formatCurrency(value: number, currency: string = 'RUB'): string {
-  return new Intl.NumberFormat('ru-RU', {
+  const locale = currency === 'USD' ? 'en-US' : 'ru-RU';
+  return new Intl.NumberFormat(locale, {
     style: 'currency',
     currency: currency,
     minimumFractionDigits: 0,
@@ -150,13 +151,29 @@ export function normalizeStatusForFilter(status: string): string {
   return map[s] || s;
 }
 
-/** Единая функция для отображения статуса на русском (первый блок, фильтры, карточки) */
-export function getStatusLabelForDisplay(status: string): string {
+const statusLabelsEn: Record<string, string> = {
+  lead: 'Lead',
+  negotiations: 'Negotiations',
+  'commercial proposal': 'CP',
+  'Commercial Proposal': 'CP',
+  commercial: 'CP',
+  waiting: 'Waiting',
+  signed: 'Signed',
+  Signed: 'Signed',
+  execution: 'Execution',
+  Execution: 'Execution',
+  completed: 'Completed',
+  Completed: 'Completed',
+};
+
+/** Единая функция для отображения статуса (поддерживает ru/en) */
+export function getStatusLabelForDisplay(status: string, language: 'ru' | 'en' = 'ru'): string {
   const s = String(status ?? '');
   const key = s.trim().toLowerCase().replace(/[\u200B-\u200D\uFEFF]/g, '');
-  if (key === 'waiting' || key.includes('waiting')) return 'Ожидание';
-  const result = statusLabelsRu[s] || statusLabelsRu[key] || status;
-  return result === 'waiting' || result.toLowerCase() === 'waiting' ? 'Ожидание' : result;
+  const labels = language === 'en' ? statusLabelsEn : statusLabelsRu;
+  if (key === 'waiting' || key.includes('waiting')) return language === 'en' ? 'Waiting' : 'Ожидание';
+  const result = labels[s] || labels[key] || status;
+  return result === 'waiting' || result.toLowerCase() === 'waiting' ? (language === 'en' ? 'Waiting' : 'Ожидание') : result;
 }
 
 export function getStatusLabel(status: ProjectStatus, language: 'ru' | 'en' = 'ru'): string {

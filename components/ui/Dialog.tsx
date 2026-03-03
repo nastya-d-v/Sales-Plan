@@ -35,10 +35,13 @@ const Dialog: React.FC<DialogProps> = ({ open, onOpenChange, children, theme = '
   return (
     <div className="fixed inset-0 z-50">
       <div
-        className="fixed inset-0 bg-black/50"
+        className="fixed inset-0 z-40 bg-black/50"
         onClick={() => onOpenChange(false)}
       />
-      <div className={`fixed left-1/2 top-1/2 z-50 w-full max-w-lg -translate-x-1/2 -translate-y-1/2 bg-gradient-to-b ${dialogGradient} shadow-lg rounded-lg max-h-[90vh] flex flex-col border`}>
+      <div
+        className={`fixed left-1/2 top-1/2 z-50 w-full max-w-lg -translate-x-1/2 -translate-y-1/2 bg-gradient-to-b ${dialogGradient} shadow-lg rounded-lg max-h-[90vh] flex flex-col border`}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="overflow-y-auto scrollbar-hide flex-1" style={{
           scrollbarWidth: 'none',
           msOverflowStyle: 'none'
